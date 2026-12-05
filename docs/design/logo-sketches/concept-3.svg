@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">
+  <rect width="400" height="200" fill="#0f172a"/>
+  <g font-family="system-ui, sans-serif" fill="#f8fafc">
+    <text x="30" y="110" font-size="44" font-weight="600" letter-spacing="-1">DeckWright</text>
+    <g transform="translate(30, 125)">
+      <rect x="0" y="0" width="60" height="6" rx="1" fill="#facc15"/>
+      <rect x="66" y="0" width="30" height="6" rx="1" fill="#f8fafc"/>
+      <rect x="102" y="0" width="90" height="6" rx="1" fill="#64748b"/>
+      <rect x="198" y="0" width="45" height="6" rx="1" fill="#f8fafc"/>
+      <rect x="249" y="0" width="75" height="6" rx="1" fill="#64748b"/>
+    </g>
+    <text x="30" y="160" font-size="11" font-weight="400" letter-spacing="3" fill="#94a3b8">A SLIDE IS A BAR.</text>
+  </g>
+</svg>
