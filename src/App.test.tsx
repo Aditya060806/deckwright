@@ -29,7 +29,7 @@ describe('App home page', () => {
     expect(screen.getByLabelText('Groq API key')).toBeInTheDocument()
   })
 
-  it('submits the prompt and renders the mocked response inside the status region', async () => {
+  it('submits the prompt and renders the mocked response inside the live region', async () => {
     const user = userEvent.setup()
     render(<App />)
 
@@ -39,7 +39,9 @@ describe('App home page', () => {
     const submitButton = screen.getByRole('button', { name: 'Submit' })
     await user.click(submitButton)
 
-    const statusRegion = await screen.findByRole('status')
-    expect(statusRegion).toHaveTextContent('mocked response')
+    const responseText = await screen.findByText('mocked response')
+    const liveRegion = responseText.closest('[aria-live="polite"]')
+    expect(liveRegion).not.toBeNull()
+    expect(liveRegion).toHaveTextContent('mocked response')
   })
 })

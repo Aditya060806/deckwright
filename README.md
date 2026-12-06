@@ -19,7 +19,7 @@ Week 1 shipping scope:
 - Vitest baseline: one adapter unit test with mocked `fetch` covering a 200 and a 401, and one home-page component test.
 - GitHub Pages deploy workflow that runs lint, test, and build before deploying.
 
-Full v1 scope (what ships before the GSoC 2027 application closes) lives in [`docs/SCOPE.md`](docs/SCOPE.md).
+Full v1 scope lives in [`docs/SCOPE.md`](docs/SCOPE.md).
 
 ## How
 
