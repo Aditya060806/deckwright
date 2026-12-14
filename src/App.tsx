@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { chat, GroqError } from './llm/router'
+import type { Provider } from './llm/types'
+import { SettingsPanel } from './settings/SettingsPanel'
+import { PROVIDER_META, type ProviderSettings } from './settings/providers'
+import { decryptJSON, encryptJSON, VaultError } from './settings/vault'
 
-const STORAGE_KEY = 'deckwright.groq.apiKey'
-const DEFAULT_MODEL = 'llama-3.1-8b-instant'
+const VAULT_STORAGE_KEY = 'deckwright.settings.encrypted'
 
 type Status =
   | { kind: 'idle' }
@@ -10,38 +13,115 @@ type Status =
   | { kind: 'response'; text: string }
   | { kind: 'error'; message: string }
 
-function readStoredKey(): string {
+const DEFAULT_SETTINGS: ProviderSettings = {
+  groq: { apiKey: '', model: PROVIDER_META.groq.modelPlaceholder },
+  gemini: { apiKey: '', model: PROVIDER_META.gemini.modelPlaceholder },
+  openai: { apiKey: '', model: PROVIDER_META.openai.modelPlaceholder },
+  ollama: { apiKey: '', model: PROVIDER_META.ollama.modelPlaceholder }
+}
+
+function readEncryptedBlob(): string | null {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? ''
+    return window.localStorage.getItem(VAULT_STORAGE_KEY)
   } catch {
-    return ''
+    return null
   }
 }
 
-function App() {
-  const [apiKeyInput, setApiKeyInput] = useState('')
-  const [keySaved, setKeySaved] = useState(() => readStoredKey().length > 0)
+export interface AppProps {
+  initialSettings?: ProviderSettings
+  initialPassphrase?: string
+  initialActiveProvider?: Provider
+}
+
+function App(props: AppProps = {}) {
+  const { initialSettings, initialPassphrase = '', initialActiveProvider = 'groq' } = props
+
+  const [settings, setSettings] = useState<ProviderSettings>(
+    initialSettings ?? DEFAULT_SETTINGS
+  )
+  const [activeProvider, setActiveProvider] = useState<Provider>(initialActiveProvider)
+  const [passphrase, setPassphrase] = useState(initialPassphrase)
+  const [locked, setLocked] = useState(false)
+  const [settingsError, setSettingsError] = useState<string | null>(null)
+  const [savedMessage, setSavedMessage] = useState<string | null>(null)
   const [prompt, setPrompt] = useState('')
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
-  function handleSaveKey(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmed = apiKeyInput.trim()
-    if (trimmed.length === 0) return
+  // On mount, check for a stored encrypted blob. Tests that pass initialSettings bypass this path.
+  useEffect(() => {
+    if (initialSettings) return
+    const ct = readEncryptedBlob()
+    if (ct && ct.length > 0) setLocked(true)
+  }, [initialSettings])
+
+  function handlePassphraseChange(next: string) {
+    setPassphrase(next)
+    if (settingsError) setSettingsError(null)
+  }
+
+  function handleActiveProviderChange(next: Provider) {
+    setActiveProvider(next)
+    setSavedMessage(null)
+  }
+
+  function handleSettingsChange(next: ProviderSettings) {
+    setSettings(next)
+    setSavedMessage(null)
+  }
+
+  async function handleSave() {
+    if (passphrase.trim().length === 0) {
+      setSettingsError('Pick a passphrase before saving the vault.')
+      return
+    }
     try {
-      window.localStorage.setItem(STORAGE_KEY, trimmed)
-      setApiKeyInput('')
-      setKeySaved(true)
-    } catch {
-      setStatus({ kind: 'error', message: 'Could not write to localStorage.' })
+      const ct = await encryptJSON(settings, passphrase)
+      window.localStorage.setItem(VAULT_STORAGE_KEY, ct)
+      setSettingsError(null)
+      setSavedMessage('Vault saved to this browser.')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not save vault.'
+      setSettingsError(message)
+      setSavedMessage(null)
+    }
+  }
+
+  async function handleUnlock() {
+    const ct = readEncryptedBlob()
+    if (!ct) {
+      setLocked(false)
+      return
+    }
+    try {
+      const next = await decryptJSON<ProviderSettings>(ct, passphrase)
+      setSettings(next)
+      setLocked(false)
+      setSettingsError(null)
+      setSavedMessage('Vault unlocked.')
+    } catch (err) {
+      if (err instanceof VaultError) {
+        setSettingsError('Could not unlock settings. Check the passphrase.')
+      } else {
+        const message = err instanceof Error ? err.message : 'Could not unlock settings.'
+        setSettingsError(message)
+      }
+      setSavedMessage(null)
     }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const storedKey = readStoredKey()
-    if (storedKey.length === 0) {
-      setStatus({ kind: 'error', message: 'Add a Groq API key first.' })
+    if (locked) {
+      setStatus({
+        kind: 'error',
+        message: 'Settings are locked. Enter the passphrase first.'
+      })
+      return
+    }
+    const activeConfig = settings[activeProvider]
+    if (activeProvider !== 'ollama' && activeConfig.apiKey.trim().length === 0) {
+      setStatus({ kind: 'error', message: `Add a ${PROVIDER_META[activeProvider].label} API key first.` })
       return
     }
     if (prompt.trim().length === 0) {
@@ -51,9 +131,10 @@ function App() {
     setStatus({ kind: 'loading' })
     try {
       const result = await chat({
-        model: DEFAULT_MODEL,
+        provider: activeProvider,
+        model: activeConfig.model,
         messages: [{ role: 'user', content: prompt }],
-        apiKey: storedKey
+        apiKey: activeConfig.apiKey
       })
       setStatus({ kind: 'response', text: result.content })
     } catch (err) {
@@ -62,7 +143,7 @@ function App() {
           ? err.message
           : err instanceof Error
             ? err.message
-            : 'Unknown error calling Groq.'
+            : 'Unknown error calling the provider.'
       setStatus({ kind: 'error', message })
     }
   }
@@ -87,46 +168,24 @@ function App() {
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">DeckWright</h1>
         <p className="text-sm text-gray-600">
-          Week 1 scaffold. One prompt, one Groq call, one raw response.
+          Pick a provider, save your keys to an encrypted vault, then ask for a response.
         </p>
       </header>
 
-      <section aria-labelledby="settings-heading" className="mb-8">
-        <h2 id="settings-heading" className="text-lg font-semibold mb-2">
-          Settings
-        </h2>
-        <form onSubmit={handleSaveKey} className="space-y-2">
-          <label htmlFor="groq-key" className={labelClass}>
-            Groq API key
-          </label>
-          <input
-            id="groq-key"
-            name="groq-key"
-            type="password"
-            autoComplete="off"
-            className={inputClass}
-            value={apiKeyInput}
-            onChange={(e) => setApiKeyInput(e.target.value)}
-            placeholder={keySaved ? 'Key is saved. Paste a new one to replace it.' : 'gsk_...'}
-          />
-          <div className="flex items-center gap-3">
-            <button
-              type="submit"
-              className={buttonClass}
-              disabled={apiKeyInput.trim().length === 0}
-            >
-              Save key
-            </button>
-            {keySaved ? (
-              <span className="text-xs text-green-700" aria-live="polite">
-                Key stored in this browser.
-              </span>
-            ) : (
-              <span className="text-xs text-gray-600">Stored in localStorage on Save key.</span>
-            )}
-          </div>
-        </form>
-      </section>
+      <SettingsPanel
+        settings={settings}
+        activeProvider={activeProvider}
+        passphrase={passphrase}
+        loading={status.kind === 'loading'}
+        locked={locked}
+        errorMessage={settingsError}
+        savedMessage={savedMessage}
+        onSettingsChange={handleSettingsChange}
+        onActiveProviderChange={handleActiveProviderChange}
+        onPassphraseChange={handlePassphraseChange}
+        onSave={handleSave}
+        onUnlock={handleUnlock}
+      />
 
       <section aria-labelledby="prompt-heading">
         <h2 id="prompt-heading" className="text-lg font-semibold mb-2">
@@ -143,9 +202,15 @@ function App() {
             className={inputClass}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask Groq anything."
+            placeholder="Ask the active provider anything."
           />
-          <button type="submit" className={buttonClass} disabled={status.kind === 'loading'}>
+          <button
+            type="submit"
+            className={buttonClass}
+            disabled={status.kind === 'loading' || locked}
+            aria-disabled={locked ? 'true' : undefined}
+            title={locked ? 'Unlock the vault first.' : undefined}
+          >
             {status.kind === 'loading' ? 'Working...' : 'Submit'}
           </button>
         </form>
