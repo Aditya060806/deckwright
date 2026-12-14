@@ -1,6 +1,6 @@
-// LLM adapter types. Week 1 ships Groq only; the Provider union widens in Week 2.
+// LLM adapter types. Week 2 widens the Provider union from Groq-only to four providers.
 
-export type Provider = 'groq'
+export type Provider = 'groq' | 'gemini' | 'openai' | 'ollama'
 
 export type Role = 'system' | 'user' | 'assistant'
 
@@ -13,6 +13,7 @@ export interface ChatRequest {
   model: string
   messages: Message[]
   apiKey: string
+  provider?: Provider
 }
 
 export interface ChatResponse {
