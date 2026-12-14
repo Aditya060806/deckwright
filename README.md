@@ -6,7 +6,7 @@ Live site (published once the deploy workflow lands): https://aditya060806.githu
 
 ## Why
 
-The usual way to get a deck out of a chatbot is prose glued into layouts, charts described in text instead of drawn, and a markdown blob that does not open in PowerPoint. Users end up redoing the formatting. DeckWright forces the model to return a schema-validated DeckSpec and then renders it deterministically, so the formatting step is already done.
+Anyone who has to hand a slide deck to a reviewer knows the drill. You ask a chatbot for slides. You get prose glued into a layout nobody asked for, charts described in words instead of drawn, and a markdown blob that will not open in PowerPoint. The format question is still on your plate, so you open a blank slide and start over. DeckWright flips the order. The model does not get to pick the format. It fills a strict DeckSpec schema that names every slide, every layout, every data point, every image slot. A deterministic renderer paints the slides from that spec, so the deck is already laid out the moment the model returns. You stay in review mode, not in rebuild mode. Keys stay in a browser-local encrypted vault, which keeps the whole flow a static site with no server to run.
 
 ## What
 
