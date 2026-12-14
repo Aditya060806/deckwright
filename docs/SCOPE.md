@@ -53,7 +53,7 @@ The preset library lands in Week 7.
 - Charts beyond `chart-bar`.
 - Image search integration (Unsplash or similar).
 - WebLLM, Transformers.js, or any in-browser model fallback.
-- Any provider other than Groq. The Provider union widens in Week 2 to add Gemini, OpenAI, Claude, and Ollama.
+- Any provider other than Groq. The Provider union widens in Week 2 to add Gemini, OpenAI, and Ollama. Claude is deferred.
 - Multi-provider router with failover.
 - Presenter mode, speaker notes, F for fullscreen, arrow keys. These land in Week 8.
 - Server, backend, account system, shared storage of any kind.
