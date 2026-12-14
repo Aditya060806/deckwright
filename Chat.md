@@ -23,3 +23,10 @@
 - Groq API key storage: `localStorage` as plain text for Week 1. Week 2 upgrades to AES-GCM with a passphrase; the vault is not pre-built.
 - DCO signoff on every commit via `git commit -s`.
 - No committed Groq API key anywhere in the repo.
+
+## Week 2 build log
+
+- Date: 2026-12-15.
+- Landed: multi-provider adapter (Groq, Gemini, OpenAI, Ollama) behind a switch router, AES-GCM settings vault with PBKDF2-SHA-256, SettingsPanel component with per-provider status dots and a lock badge, README Why section rewritten as a product pitch, and logo v1 refined from concept 2.
+- Test count delta: 4 to 13.
+- Open items for Week 3: DeckSpec zod schema, system prompt, repair loop.
