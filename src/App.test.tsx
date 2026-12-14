@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-vi.mock('./llm/groq', () => ({
+vi.mock('./llm/router', () => ({
   chat: vi.fn().mockResolvedValue({
     content: 'mocked response',
     model: 'llama-3.1-8b-instant',

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { chat, GroqError } from './llm/groq'
+import { chat, GroqError } from './llm/router'
 
 const STORAGE_KEY = 'deckwright.groq.apiKey'
 const DEFAULT_MODEL = 'llama-3.1-8b-instant'
